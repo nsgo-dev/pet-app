@@ -3,12 +3,12 @@
 set -euo pipefail
 
 mirror=https://mirror.msys2.org/mingw/mingw64
-vpx=mingw-w64-x86_64-libvpx-1.16.0-1-any.pkg.tar.zst
-vpx_sum=e1c166239223d1f723971d89b932bf6fdfaaa175e1908f07f09d673188c6bab2
-pthread=mingw-w64-x86_64-libwinpthread-14.0.0.r92.g818fa6510-1-any.pkg.tar.zst
-pthread_sum=c426ba9ef8870b4342d5c0843efa7a9b360361994c7556f3d18f23fd30734194
+vpx=mingw-w64-x86_64-libvpx-1.17.0-1-any.pkg.tar.zst
+vpx_sum=59801c4a1a8cc76211a16f355121632ebc52e2f7eefb592e9b6885d81833e476
+pthread=mingw-w64-x86_64-libwinpthread-14.0.0.r777.g38da246f8-2-any.pkg.tar.zst
+pthread_sum=d91352e827624a80a91a11bc164453156ff51ef5628098c33ddb4d5316134d07
 # The packages carry winpthreads' license but not libvpx's, which comes from the tag the package was built from.
-libvpx_tag=v1.16.0
+libvpx_tag=v1.17.0
 root=$(cd "$(dirname "$0")/.." && pwd)
 out=$root/resources/windows
 tmp=$(mktemp -d)

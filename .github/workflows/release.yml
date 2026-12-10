@@ -65,7 +65,7 @@ jobs:
             echo "::error::NSGO_UPDATES_KEY is not set, so the installers cannot be signed for updates."
             exit 1
           fi
-      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
       # The certificate goes into a keychain of the job's own, which codesign finds on the user's keychain list; the notary key is written to a file nsgo build reads, deleted with the keychain at the end of the job, and the certificate's file is deleted at once. A tag requires the secrets; elsewhere a run without them, such as a fork's pull request, builds ad hoc.

@@ -96,7 +96,7 @@ func (p *Pet) View() core.Node {
 	b := p.pack.Body
 	st := core.Style{FlexGrow: 1}
 	if !p.opts.Window {
-		st = core.Style{Width: core.Pt(p.pack.Width), Height: core.Pt(p.pack.Height), FlexShrink: 0}
+		st = core.Style{Width: core.Pt(p.pack.Width), Height: core.Pt(p.pack.Height), FlexShrink: core.NoShrink}
 	}
 	return core.View{Style: st, Children: []core.Node{
 		// The players take no pointer: a video counts as drawn over its whole box, where the pet fills only part of it.
