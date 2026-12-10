@@ -126,7 +126,7 @@ Lunar festivals, hit testing by the clip's alpha ([nsgo#599](https://github.com/
 
 ## Development
 
-Needs Go 1.27.3 or later. From the repository root:
+Needs Go 1.27.4 or later. From the repository root:
 
 ```sh
 go tool nsgo dev           # build and open the pet
