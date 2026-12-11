@@ -1,0 +1,77 @@
+name: Warm release cache
+
+# A tag's run reads only the caches saved on the default branch, so without this every release compiles every target from scratch. This runs release.yml's build rows on main, unsigned as signing does not change what Go compiles, and saves the Go build and module caches that release.yml restores. Nothing is published.
+on:
+  push:
+    branches: [main]
+    paths:
+      - go.mod
+      - go.sum
+      - pet/go.mod
+      - pet/go.sum
+      - .github/workflows/warm-cache.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: warm-cache
+  cancel-in-progress: true
+
+jobs:
+  warm:
+    name: Warm (${{ matrix.name }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        # The rows of release.yml's build job: the same runners and targets, so the cached build is what a release compiles.
+        include:
+          - { name: macOS, os: macos-latest, targets: "macos_arm64,macos_x64" }
+          - { name: Linux, os: ubuntu-latest, targets: "linux_x64,linux_arm64" }
+          - { name: Windows, os: ubuntu-latest, targets: "windows_x64" }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install NSIS, for the Windows installers
+        if: matrix.name == 'Windows'
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends nsis
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Locate Go caches
+        id: go-cache
+        run: |
+          echo "build=$(go env GOCACHE)" >> "$GITHUB_OUTPUT"
+          echo "mod=$(go env GOMODCACHE)" >> "$GITHUB_OUTPUT"
+      # The key is unique per run so every warm-up saves; the restore keys pick up the newest earlier one.
+      - name: Restore Go caches
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ${{ steps.go-cache.outputs.build }}
+            ${{ steps.go-cache.outputs.mod }}
+          key: release-go-${{ runner.os }}-${{ runner.arch }}-${{ matrix.name }}-${{ hashFiles('go.sum', 'pet/go.sum') }}-${{ github.run_id }}
+          restore-keys: |
+            release-go-${{ runner.os }}-${{ runner.arch }}-${{ matrix.name }}-${{ hashFiles('go.sum', 'pet/go.sum') }}-
+            release-go-${{ runner.os }}-${{ runner.arch }}-${{ matrix.name }}-
+      - uses: nsgo-dev/setup-nsgo@ddce1d3a5acf5f0a1ffafc32eb36d737a7260f4f # v1.0.2
+        with:
+          version: go.mod
+          fetch: ${{ matrix.targets }}
+      - name: Build
+        env:
+          TARGETS: ${{ matrix.targets }}
+          NSGO_UPDATES_KEY: ${{ secrets.NSGO_UPDATES_KEY }}
+        run: nsgo build -open=false -jobs 2 -target "$TARGETS" -output "$RUNNER_TEMP/packages" .
+      - name: Save Go caches
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ${{ steps.go-cache.outputs.build }}
+            ${{ steps.go-cache.outputs.mod }}
+          key: release-go-${{ runner.os }}-${{ runner.arch }}-${{ matrix.name }}-${{ hashFiles('go.sum', 'pet/go.sum') }}-${{ github.run_id }}

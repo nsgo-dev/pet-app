@@ -65,9 +65,27 @@ jobs:
             echo "::error::NSGO_UPDATES_KEY is not set, so the installers cannot be signed for updates."
             exit 1
           fi
+      # A tag's run can read only the caches saved on main, so setup-go's own cache, saved under the tag, would never be read again; warm-cache.yml builds the same rows on main and saves the Go caches restored below.
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
+          cache: false
+      - name: Locate Go caches
+        id: go-cache
+        run: |
+          echo "build=$(go env GOCACHE)" >> "$GITHUB_OUTPUT"
+          echo "mod=$(go env GOMODCACHE)" >> "$GITHUB_OUTPUT"
+      # The row's name is in the key because the Linux and Windows rows share a runner but compile different targets.
+      - name: Restore Go caches
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ${{ steps.go-cache.outputs.build }}
+            ${{ steps.go-cache.outputs.mod }}
+          key: release-go-${{ runner.os }}-${{ runner.arch }}-${{ matrix.name }}-${{ hashFiles('go.sum', 'pet/go.sum') }}
+          restore-keys: |
+            release-go-${{ runner.os }}-${{ runner.arch }}-${{ matrix.name }}-${{ hashFiles('go.sum', 'pet/go.sum') }}-
+            release-go-${{ runner.os }}-${{ runner.arch }}-${{ matrix.name }}-
       # The prebuilt nsgo of the release go.mod pins, so a release does not compile nsgo first as go tool nsgo does, on a Go cache that a tag's run never has; a pin with no prebuilt release installs the latest one, which runs the module's own nsgo instead. fetch downloads the archives nsgo build packages for the row's targets, Sparkle, WinSparkle and the AppImage runtimes, into NSGO_DOWNLOADS_DIR and checks their pins before the build.
       - uses: nsgo-dev/setup-nsgo@ddce1d3a5acf5f0a1ffafc32eb36d737a7260f4f # v1.0.2
         with:
