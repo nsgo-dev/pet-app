@@ -68,6 +68,11 @@ jobs:
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
+      # The archives nsgo build packages for the row's targets, Sparkle, WinSparkle and the AppImage runtimes, downloaded once into NSGO_DOWNLOADS_DIR with their pinned checksums and cached, so a release does not depend on their hosts answering. version: go.mod lists them with the nsgo go.mod pins; go tool nsgo build below still builds.
+      - uses: nsgo-dev/setup-nsgo@ddce1d3a5acf5f0a1ffafc32eb36d737a7260f4f # v1.0.2
+        with:
+          version: go.mod
+          fetch: ${{ matrix.targets }}
       # The certificate goes into a keychain of the job's own, which codesign finds on the user's keychain list; the notary key is written to a file nsgo build reads, deleted with the keychain at the end of the job, and the certificate's file is deleted at once. A tag requires the secrets; elsewhere a run without them, such as a fork's pull request, builds ad hoc.
       - name: Import the signing certificate and the notary key
         id: signing
