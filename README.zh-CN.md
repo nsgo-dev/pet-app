@@ -126,7 +126,7 @@ desktop.OpenWindow(cx, pet.WindowOptions(pack), func(cx *core.Scope) core.Node {
 
 ## 开发
 
-需要 Go 1.27.4 或更高版本。在仓库根目录：
+需要 Go 1.27.5 或更高版本。在仓库根目录：
 
 ```sh
 go tool nsgo dev           # build and open the pet
