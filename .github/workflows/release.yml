@@ -130,7 +130,8 @@ jobs:
             sign=(-sign "$MACOS_SIGNING_IDENTITY")
             export NSGO_NOTARY_KEY=$NOTARY_KEY NSGO_NOTARY_KEY_ID=$NOTARY_KEY_ID NSGO_NOTARY_ISSUER=$NOTARY_ISSUER
           fi
-          nsgo build -open=false -target "$TARGETS" -output "$RUNNER_TEMP/packages" "${sign[@]}" .
+          # -jobs 2 builds a row's two targets at once: nsgo defaults to half the CPUs, one target on the three-CPU macOS runner, which then waits out each notarization in turn.
+          nsgo build -open=false -jobs 2 -target "$TARGETS" -output "$RUNNER_TEMP/packages" "${sign[@]}" .
       # Gatekeeper's own check of what users download: the app is signed with the Developer ID and the hardened runtime, and each disk image carries its notarization ticket.
       - name: Check the signatures
         if: steps.signing.outputs.keychain != ''
@@ -200,6 +201,8 @@ jobs:
           path: ${{ runner.temp }}/out/
           retention-days: 7
           if-no-files-found: error
+          # Disk images, packages, AppImages and installers are compressed already.
+          compression-level: 0
       - name: Remove the signing keychain and the notary key
         if: always() && steps.signing.outputs.keychain != ''
         env:
