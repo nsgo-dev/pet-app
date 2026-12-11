@@ -1,6 +1,6 @@
 name: Release
 
-# Builds the pet's installers with nsgo build (go tool nsgo, the version go.mod pins) and publishes them on the GitHub release of the tag: the macOS disk images on a macOS runner, signed with YLDM's Developer ID and notarized so Gatekeeper opens them without a warning, the Linux packages and AppImages on Ubuntu, with nsgo build's install scripts, and the Windows installers on Ubuntu too, with NSIS, as NSGo's desktop builds need no cgo. The Windows installers carry no signature yet, for which SmartScreen warns; that needs a code signing certificate.
+# Builds the pet's installers with nsgo build (the prebuilt nsgo of the release go.mod pins, which setup-nsgo installs) and publishes them on the GitHub release of the tag: the macOS disk images on a macOS runner, signed with YLDM's Developer ID and notarized so Gatekeeper opens them without a warning, the Linux packages and AppImages on Ubuntu, with nsgo build's install scripts, and the Windows installers on Ubuntu too, with NSIS, as NSGo's desktop builds need no cgo. The Windows installers carry no signature yet, for which SmartScreen warns; that needs a code signing certificate.
 #
 # Push a tag v<version>, matching version in nsgo.yaml, to release. The release's notes are CHANGELOG.md's section for the version (tools/release-notes.sh), followed by GitHub's list of the pull requests since the last release; a tag without that section fails before anything builds. A pull request that changes this file, or a run by hand (Actions › Release › Run workflow), builds and signs the same packages without publishing them, keeping them as the run's artifacts.
 #
@@ -68,7 +68,7 @@ jobs:
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
-      # The archives nsgo build packages for the row's targets, Sparkle, WinSparkle and the AppImage runtimes, downloaded once into NSGO_DOWNLOADS_DIR with their pinned checksums and cached, so a release does not depend on their hosts answering. version: go.mod lists them with the nsgo go.mod pins; go tool nsgo build below still builds.
+      # The prebuilt nsgo of the release go.mod pins, so a release does not compile nsgo first as go tool nsgo does, on a Go cache that a tag's run never has; a pin with no prebuilt release installs the latest one, which runs the module's own nsgo instead. fetch downloads the archives nsgo build packages for the row's targets, Sparkle, WinSparkle and the AppImage runtimes, into NSGO_DOWNLOADS_DIR and checks their pins before the build.
       - uses: nsgo-dev/setup-nsgo@ddce1d3a5acf5f0a1ffafc32eb36d737a7260f4f # v1.0.2
         with:
           version: go.mod
@@ -130,7 +130,7 @@ jobs:
             sign=(-sign "$MACOS_SIGNING_IDENTITY")
             export NSGO_NOTARY_KEY=$NOTARY_KEY NSGO_NOTARY_KEY_ID=$NOTARY_KEY_ID NSGO_NOTARY_ISSUER=$NOTARY_ISSUER
           fi
-          go tool nsgo build -open=false -target "$TARGETS" -output "$RUNNER_TEMP/packages" "${sign[@]}" .
+          nsgo build -open=false -target "$TARGETS" -output "$RUNNER_TEMP/packages" "${sign[@]}" .
       # Gatekeeper's own check of what users download: the app is signed with the Developer ID and the hardened runtime, and each disk image carries its notarization ticket.
       - name: Check the signatures
         if: steps.signing.outputs.keychain != ''
